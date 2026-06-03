@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "e2b-cc-runtime"
-version = "0.1.0"
+version = "0.1.1"
 description = "Reusable E2B Claude Code sandbox runtime"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -19,6 +19,8 @@ class ArchilMount(WorkspaceProvider):
     state_subdir: str = ".claudestate"
     session_prefix: str = "sessions"
     append_prompt: str | None = None
+    extra_workspace_dirs: tuple[str, ...] = ()
+    env: dict[str, str] | None = None
     prefetch: bool = True
 
     def mount(self, *, session_id: str) -> WorkspaceMount:
@@ -27,6 +29,7 @@ class ArchilMount(WorkspaceProvider):
             workspace_dir=self.workspace_dir,
             state_dir=f"{self.workspace_dir}/{self.state_subdir}",
             io_dir=self.io_dir,
+            env=dict(self.env or {}),
             append_prompt=self.append_prompt,
         )
 
@@ -35,6 +38,9 @@ class ArchilMount(WorkspaceProvider):
         session_dir = f"{self.disk_root}/{session_rel}"
         token_env = {"ARCHIL_MOUNT_TOKEN": self.mount_token}
         mount = self.mount(session_id=session_id)
+        extra_dirs = " ".join(
+            f"{self.workspace_dir}/{part.strip('/')}" for part in self.extra_workspace_dirs
+        )
 
         await sandbox.commands.run(f"sudo mkdir -p {self.disk_root}", timeout=120)
         await sandbox.commands.run(
@@ -60,7 +66,7 @@ class ArchilMount(WorkspaceProvider):
             f"sudo mkdir -p {self.workspace_dir} && "
             f"sudo mount --bind {session_dir} {self.workspace_dir} && "
             f"sudo chown -R user:user {self.workspace_dir} 2>/dev/null; "
-            f"mkdir -p {self.io_dir} {mount.state_dir}; "
+            f"mkdir -p {self.io_dir} {mount.state_dir} {extra_dirs}; "
             f"chmod 777 {self.io_dir}; touch /home/user/.append.txt; echo ok",
             timeout=120,
         )

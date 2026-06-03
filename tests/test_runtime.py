@@ -108,7 +108,11 @@ class _Store:
 @pytest.mark.asyncio
 async def test_local_mount_prepares_sandbox_local_workspace() -> None:
     sandbox = _FakeSandbox()
-    provider = LocalMount(append_prompt="hint")
+    provider = LocalMount(
+        append_prompt="hint",
+        extra_workspace_dirs=(".tooling",),
+        env={"TOOL_CONFIG": "/home/user/workspace/.tooling/config.json"},
+    )
 
     mount = await provider.prepare(sandbox=sandbox, session_id="s1")
 
@@ -116,7 +120,9 @@ async def test_local_mount_prepares_sandbox_local_workspace() -> None:
     assert mount.state_dir == "/home/user/workspace/.claudestate"
     assert mount.io_dir == "/home/user/io"
     assert mount.append_prompt == "hint"
+    assert mount.env["TOOL_CONFIG"] == "/home/user/workspace/.tooling/config.json"
     assert "mkdir -p /home/user/workspace" in sandbox.commands.calls[0]["cmd"]
+    assert "/home/user/workspace/.tooling" in sandbox.commands.calls[0]["cmd"]
 
 
 @pytest.mark.asyncio
@@ -126,6 +132,7 @@ async def test_archil_mount_prepares_archil_session_and_bind_mount() -> None:
         disk_id="disk",
         region="us-west",
         mount_token="token",
+        extra_workspace_dirs=(".museoncli",),
     )
 
     mount = await provider.prepare(sandbox=sandbox, session_id="conv-1")
@@ -138,6 +145,7 @@ async def test_archil_mount_prepares_archil_session_and_bind_mount() -> None:
     assert any(
         "mount --bind /mnt/archil/sessions/conv-1 /home/user/workspace" in c for c in commands
     )
+    assert any("/home/user/workspace/.museoncli" in c for c in commands)
     archil_calls = [call for call in sandbox.commands.calls if "archil " in call["cmd"]]
     assert all(call["envs"].get("ARCHIL_MOUNT_TOKEN") == "token" for call in archil_calls)
 
